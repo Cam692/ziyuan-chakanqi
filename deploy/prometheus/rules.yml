@@ -1,0 +1,71 @@
+groups:
+  # 把 Linux / Windows 两套指标统一成同一组指标名，面板只查这组。
+  - name: unified-host-metrics
+    interval: 15s
+    rules:
+      - record: host:cpu_usage:percent
+        expr: |
+          100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])))
+          or
+          100 * (1 - avg by (instance) (rate(windows_cpu_time_total{mode="idle"}[2m])))
+
+      - record: host:mem_usage:percent
+        expr: |
+          max by (instance) (100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))
+          or
+          max by (instance) (100 * (1 - windows_memory_available_bytes / windows_cs_physical_memory_bytes))
+
+      - record: host:disk_usage:percent
+        expr: |
+          max by (instance) (100 * (1
+            - node_filesystem_avail_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs",mountpoint="/"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs",mountpoint="/"}))
+          or
+          max by (instance) (100 * (1
+            - windows_logical_disk_free_bytes{volume=~"[A-Za-z]:"}
+            / windows_logical_disk_size_bytes{volume=~"[A-Za-z]:"}))
+
+      - record: host:net_rx_bytes:rate
+        expr: |
+          sum by (instance) (rate(node_network_receive_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*|tap.*"}[2m]))
+          or
+          sum by (instance) (rate(windows_net_bytes_received_total{nic!~".*Loopback.*"}[2m]))
+
+      - record: host:net_tx_bytes:rate
+        expr: |
+          sum by (instance) (rate(node_network_transmit_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*|tap.*"}[2m]))
+          or
+          sum by (instance) (rate(windows_net_bytes_sent_total{nic!~".*Loopback.*"}[2m]))
+
+      - record: host:disk_read_bytes:rate
+        expr: |
+          sum by (instance) (rate(node_disk_read_bytes_total{device!~"loop.*|ram.*"}[2m]))
+          or
+          sum by (instance) (rate(windows_logical_disk_read_bytes_total[2m]))
+
+      - record: host:disk_write_bytes:rate
+        expr: |
+          sum by (instance) (rate(node_disk_written_bytes_total{device!~"loop.*|ram.*"}[2m]))
+          or
+          sum by (instance) (rate(windows_logical_disk_write_bytes_total[2m]))
+
+      - record: host:uptime:seconds
+        expr: |
+          time() - node_boot_time_seconds
+          or
+          time() - windows_system_system_up_time
+
+      - record: host:load1:ratio
+        expr: node_load1
+
+      - record: host:mem_total:bytes
+        expr: |
+          max by (instance) (node_memory_MemTotal_bytes)
+          or
+          max by (instance) (windows_cs_physical_memory_bytes)
+
+      - record: host:disk_total:bytes
+        expr: |
+          max by (instance) (node_filesystem_size_bytes{fstype!~"tmpfs|devtmpfs|overlay|squashfs|ramfs|autofs",mountpoint="/"})
+          or
+          max by (instance) (windows_logical_disk_size_bytes{volume=~"[A-Za-z]:"})

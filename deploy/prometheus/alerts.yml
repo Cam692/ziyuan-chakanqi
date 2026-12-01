@@ -1,0 +1,57 @@
+# 由「系统资源查看器 · 设置」自动生成，修改阈值请回到页面操作。
+groups:
+  - name: host-alerts
+    rules:
+      - alert: HostDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "主机 {{ $labels.host }} 离线"
+          description: "{{ $labels.instance }} 已连续 2 分钟无法抓取指标。"
+
+      - alert: HostHighCPU
+        expr: host:cpu_usage:percent > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "主机 {{ $labels.host }} CPU 使用率过高"
+          description: "当前 {{ $value | printf \"%.1f\" }}%，阈值 85%，已持续 10 分钟。"
+
+      - alert: HostHighMemory
+        expr: host:mem_usage:percent > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "主机 {{ $labels.host }} 内存使用率过高"
+          description: "当前 {{ $value | printf \"%.1f\" }}%，阈值 90%，已持续 10 分钟。"
+
+      - alert: HostDiskFull
+        expr: host:disk_usage:percent > 90
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "主机 {{ $labels.host }} 磁盘空间不足"
+          description: "当前 {{ $value | printf \"%.1f\" }}%，阈值 90%，请及时清理。"
+
+      - alert: ProbeFailed
+        expr: probe_success{job="blackbox"} == 0
+        for: 120s
+        labels:
+          severity: critical
+        annotations:
+          summary: "探测失败 {{ $labels.host }}"
+          description: "目标 {{ $labels.instance }} 连续 120 秒探测失败。"
+
+      - alert: ProbeHighLatency
+        expr: probe_duration_seconds{job="blackbox"} > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "探测延迟偏高 {{ $labels.host }}"
+          description: "目标 {{ $labels.instance }} 延迟超过 2000 ms，持续 5 分钟。"
